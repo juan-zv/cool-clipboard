@@ -44,8 +44,8 @@ variables, no secrets. Put it behind any static host; there is no server code.
 `not_found_handling: "single-page-application"`, which keeps deep links working.
 
 **Cloudflare Pages** (alternative): same build command and output directory, but no deploy
-command — Pages serves the SPA fallback from `public/_redirects` and the cache policy from
-`public/_headers`.
+command — Pages needs the SPA fallback as a `public/_redirects` file containing
+`/* /index.html 200`, and reads the cache policy from `public/_headers`.
 
 **Vercel:** import the repo; `vercel.json` already sets the build command, output directory,
 SPA rewrites and cache headers.
@@ -55,8 +55,11 @@ SPA rewrites and cache headers.
 ### Two things every static host has to get right
 
 - **Deep links need a fallback.** Each level is a real route, so a reload on `/s/<id>` must
-  serve the app shell. `public/_redirects` (`/* /index.html 200`) covers Pages and Netlify,
-  `vercel.json` covers Vercel, and `not_found_handling` covers Workers.
+  serve the app shell. Workers gets this from `not_found_handling: "single-page-application"`
+  in `wrangler.jsonc`; Vercel from the `rewrites` in `vercel.json`. On Cloudflare Pages or
+  Netlify you add a `public/_redirects` with `/* /index.html 200`. Do **not** ship that file to
+  Workers: its redirects validator rejects the catch-all as an infinite loop
+  (`[code: 100324]`), which is why it is not in this repo.
 - **The origin is the database.** Storage is scoped to scheme + host + port, so every address
   has its own library and moving later means export → import. Serving from a subpath also
   needs `base` set in `vite.config.ts`.
