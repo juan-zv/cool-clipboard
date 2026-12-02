@@ -26,37 +26,40 @@ pnpm preview      # serve the built output
 pnpm test         # data-layer tests (vitest)
 ```
 
-Deploying is just the `dist/` folder — Cloudflare Pages, Vercel, Netlify, an S3 bucket. There
-is no server code.
+---
 
-### Deploying
+## Deploying
 
-`pnpm build` writes a self-contained `dist/` (about 450 KB) — static files only, no runtime,
-no environment variables, no secrets.
+`pnpm build` writes a self-contained `dist/` — static files only, no runtime, no environment
+variables, no secrets. Put it behind any static host; there is no server code.
 
-**Cloudflare Pages** (recommended):
+**Cloudflare Workers** (static assets — this repo ships `wrangler.jsonc` for it):
 
-1. Push the folder to a Git repo.
-2. Pages → Create → connect the repo. Framework preset `Vite`, build command `pnpm build`,
-   output directory `dist`.
-3. Give it a **dedicated subdomain**, e.g. `clipboard.yourdomain.dev`.
+- Build command `pnpm build`
+- Deploy command `npx wrangler deploy` (Cloudflare installs wrangler in its builder; it is
+  deliberately not a dependency of this project)
+- `NODE_VERSION=22`
 
-**Vercel:** import the repo; `vercel.json` in this folder already sets the build command,
-output directory, SPA rewrites and cache headers.
+`wrangler.jsonc` points the Worker at `./dist` and sets
+`not_found_handling: "single-page-application"`, which keeps deep links working.
 
-**No Git at all:** `pnpm dlx wrangler pages deploy dist --project-name cool-clipboard`.
+**Cloudflare Pages** (alternative): same build command and output directory, but no deploy
+command — Pages serves the SPA fallback from `public/_redirects` and the cache policy from
+`public/_headers`.
 
-Three things that matter for this app specifically:
+**Vercel:** import the repo; `vercel.json` already sets the build command, output directory,
+SPA rewrites and cache headers.
+
+**Drag and drop, no Git:** create a Pages project and upload the contents of `dist/`.
+
+### Two things every static host has to get right
 
 - **Deep links need a fallback.** Each level is a real route, so a reload on `/s/<id>` must
-  serve the app shell. `public/_redirects` (`/* /index.html 200`) ships in `dist/` and is
-  honoured by Cloudflare Pages and Netlify; Vercel uses the `rewrites` in `vercel.json`.
-- **The address is the database.** Storage is scoped to the origin, so `clipboard.yourdomain.dev`
-  and `yourdomain.dev/clipboard` are separate libraries, and changing domain later means
-  export → import. Pick the final address before you start filling it.
-- **A dedicated subdomain beats a path.** Serving under a subpath also needs `base` set in
-  `vite.config.ts`, and it would share an origin with whatever else lives on that host — so
-  "clear site data" on the other site would erase this one.
+  serve the app shell. `public/_redirects` (`/* /index.html 200`) covers Pages and Netlify,
+  `vercel.json` covers Vercel, and `not_found_handling` covers Workers.
+- **The origin is the database.** Storage is scoped to scheme + host + port, so every address
+  has its own library and moving later means export → import. Serving from a subpath also
+  needs `base` set in `vite.config.ts`.
 
 ---
 

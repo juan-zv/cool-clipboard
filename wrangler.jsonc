@@ -1,0 +1,15 @@
+/**
+ * Cloudflare Workers deployment config (static assets, no server code).
+ *
+ * `wrangler deploy` uploads `dist/` — run `pnpm build` first.
+ * `not_found_handling: "single-page-application"` is what makes a reload on
+ * /s/<section>/<subsection> serve the app shell instead of a 404.
+ */
+{
+  "name": "cool-clipboard",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}
