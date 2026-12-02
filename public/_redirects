@@ -1,4 +1,0 @@
-# SPA fallback: every level is a real route (/s/:section/:subsection), so a reload or a
-# bookmarked deep link must serve the app shell instead of a 404.
-# Works as-is on Cloudflare Pages and Netlify.
-/*    /index.html   200
